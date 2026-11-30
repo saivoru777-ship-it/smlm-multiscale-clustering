@@ -33,7 +33,7 @@ def analyze(positions, label, est_r=50.0):
     roi_max = np.array([roi_nm, roi_nm, 500.0])
     null = BiologicalNullModel(seed=42)
     null.fit(positions)
-    mocks = null.generate_mocks(N_MOCKS, len(positions))
+    mocks = null.generate_mocks(len(positions), n_mocks=N_MOCKS)
 
     # Multiscale
     sr = ScaleRange.for_smlm(min_nm=20, max_nm=1250, n_scales=12, roi_size_nm=roi_nm, grid_size=64)

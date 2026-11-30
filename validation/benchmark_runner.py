@@ -230,7 +230,7 @@ class BenchmarkRunner:
         null_model = BiologicalNullModel(seed=None)
         null_model.fit(blink_result.positions)
         mock_positions = null_model.generate_mocks(
-            len(blink_result.positions), self.n_mocks
+            len(blink_result.positions), n_mocks=self.n_mocks
         )
 
         # Multiscale test

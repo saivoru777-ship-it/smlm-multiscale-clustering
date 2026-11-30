@@ -79,7 +79,16 @@ class TestBoundingBoxNull:
     def test_generate_mocks_before_fit_raises(self):
         null = BoundingBoxNull()
         with pytest.raises(RuntimeError, match="fit"):
-            null.generate_mocks(10, 5)
+            null.generate_mocks(10, n_mocks=5)
+
+    def test_generate_mocks_rejects_positional_n_mocks(self):
+        # Guard against the swapped-argument bug: n_mocks is keyword-only,
+        # so generate_mocks(5, 100) can no longer mean "100 mocks of 5 points".
+        data = make_box_points(100)
+        null = BoundingBoxNull(seed=0)
+        null.fit(data)
+        with pytest.raises(TypeError):
+            null.generate_mocks(5, 100)
 
     def test_bounds_match_data(self):
         data = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1],
@@ -149,7 +158,16 @@ class TestBiologicalNullModel:
     def test_generate_mocks_before_fit_raises(self):
         null = BiologicalNullModel()
         with pytest.raises(RuntimeError, match="fit"):
-            null.generate_mocks(10, 3)
+            null.generate_mocks(10, n_mocks=3)
+
+    def test_generate_mocks_rejects_positional_n_mocks(self):
+        # Guard against the swapped-argument bug: n_mocks is keyword-only,
+        # so generate_mocks(5, 100) can no longer mean "100 mocks of 5 points".
+        data = make_box_points(200, seed=30)
+        null = BiologicalNullModel(seed=0)
+        null.fit(data)
+        with pytest.raises(TypeError):
+            null.generate_mocks(5, 100)
 
     def test_insufficient_points_raises(self):
         # Need >= 4 points for 3D convex hull

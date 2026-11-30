@@ -51,7 +51,7 @@ class BoundingBoxNull:
         lo, hi = self.bounds
         return self.rng.uniform(lo, hi, size=(n, 3))
 
-    def generate_mocks(self, n_points: int, n_mocks: int) -> list:
+    def generate_mocks(self, n_points: int, *, n_mocks: int) -> list:
         """Generate multiple mock datasets."""
         if self.bounds is None:
             raise RuntimeError("Call fit() before generate_mocks()")
@@ -166,7 +166,7 @@ class BiologicalNullModel:
         result = np.vstack(accepted)[:n]
         return result
 
-    def generate_mocks(self, n_points: int, n_mocks: int) -> list:
+    def generate_mocks(self, n_points: int, *, n_mocks: int) -> list:
         """
         Generate multiple mock CSR datasets.
 

@@ -24,7 +24,7 @@ def run_ms_test(positions, n_mocks=15, grid_size=64, shrinkage=0.1, min_scale_nm
     """Run multiscale test, return corrected p-values."""
     null = BiologicalNullModel(seed=None)
     null.fit(positions)
-    mock_positions = null.generate_mocks(len(positions), n_mocks)
+    mock_positions = null.generate_mocks(len(positions), n_mocks=n_mocks)
 
     detector = SMLMMultiscaleTest.from_positions(positions, grid_size=grid_size)
     roi_max = positions.max(axis=0) - positions.min(axis=0)
@@ -136,7 +136,7 @@ def full_analysis(positions, label, est_r=50.0, n_mocks=15):
     # Generate mocks for baselines (reuse same null model)
     null = BiologicalNullModel(seed=42)
     null.fit(positions)
-    mocks = null.generate_mocks(len(positions), n_mocks)
+    mocks = null.generate_mocks(len(positions), n_mocks=n_mocks)
 
     # DBSCAN
     db = DBSCANBaseline(eps_nm=est_r*0.75, min_samples=5)

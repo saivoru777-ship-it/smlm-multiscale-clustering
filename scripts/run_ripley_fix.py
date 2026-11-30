@@ -29,7 +29,7 @@ def run_ripley(positions, label, n_mocks=15):
     print(f"{label} (N={len(positions)})...", flush=True)
     null = BiologicalNullModel(seed=42)
     null.fit(positions)
-    mocks = null.generate_mocks(len(positions), n_mocks)
+    mocks = null.generate_mocks(len(positions), n_mocks=n_mocks)
 
     rip = RipleysKBaseline(r_min_nm=20, r_max_nm=500, n_radii=15)
     rr = rip.compute(positions)

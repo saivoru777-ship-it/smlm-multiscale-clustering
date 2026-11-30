@@ -53,7 +53,7 @@ for trial in range(3):
     ]:
         null = BiologicalNullModel(seed=seed + 1000)
         null.fit(positions)
-        mocks = null.generate_mocks(10, len(positions))
+        mocks = null.generate_mocks(len(positions), n_mocks=10)
         roi_max = np.array([roi_nm, roi_nm, roi_nm * 0.1])
         sr = ScaleRange.for_smlm(min_nm=min_nm, max_nm=min(500, roi_nm / 4),
                                   n_scales=12, roi_size_nm=roi_nm, grid_size=64)
@@ -106,7 +106,7 @@ def run_all_methods(positions, label, est_r=50.0, n_mocks=15):
     # Mocks
     null = BiologicalNullModel(seed=42)
     null.fit(positions)
-    mocks = null.generate_mocks(n_mocks, len(positions))
+    mocks = null.generate_mocks(len(positions), n_mocks=n_mocks)
 
     # Multiscale
     sr = ScaleRange.for_smlm(min_nm=20, max_nm=1250, n_scales=12, roi_size_nm=roi_nm, grid_size=64)

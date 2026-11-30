@@ -390,7 +390,7 @@ class TestFullPipelineValidation:
         from ..core.null_models import BoundingBoxNull
         null = BoundingBoxNull(seed=42)
         null.fit(real_positions)
-        mocks = null.generate_mocks(len(real_positions), n_mocks)
+        mocks = null.generate_mocks(len(real_positions), n_mocks=n_mocks)
 
         detector = SMLMMultiscaleTest.from_positions(real_positions)
         roi_max = real_positions.max(axis=0) - real_positions.min(axis=0)

@@ -209,7 +209,7 @@ def _run_pipeline(
     # Null model
     null_model = BiologicalNullModel(seed=None)
     null_model.fit(positions)
-    mock_positions = null_model.generate_mocks(n_points, n_mocks)
+    mock_positions = null_model.generate_mocks(n_points, n_mocks=n_mocks)
 
     # Multiscale test
     detector = SMLMMultiscaleTest.from_positions(positions, grid_size=grid_size)
@@ -945,7 +945,7 @@ class ComprehensiveStudy:
             null_model = BiologicalNullModel(seed=42)
             null_model.fit(positions)
             mock_positions = null_model.generate_mocks(
-                len(positions), n_mock_envelope)
+                len(positions), n_mocks=n_mock_envelope)
 
             # Compute curves
             detector = SMLMMultiscaleTest.from_positions(positions)

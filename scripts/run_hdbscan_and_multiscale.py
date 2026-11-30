@@ -60,7 +60,7 @@ for name, pts in datasets:
     print(f"\n{name} (N={len(pts)})...", flush=True)
     null = BiologicalNullModel(seed=42)
     null.fit(pts)
-    mocks = null.generate_mocks(len(pts), 15)
+    mocks = null.generate_mocks(len(pts), n_mocks=15)
 
     hdb = HDBSCANBaseline(min_cluster_size=15)
     hr = hdb.fit(pts)
@@ -125,7 +125,7 @@ def generate_mixed_scale(n_molecules=5000, seed=42):
 def run_ms_test(positions, n_mocks=15, min_scale_nm=20):
     null = BiologicalNullModel(seed=None)
     null.fit(positions)
-    mock_positions = null.generate_mocks(len(positions), n_mocks)
+    mock_positions = null.generate_mocks(len(positions), n_mocks=n_mocks)
 
     detector = SMLMMultiscaleTest.from_positions(positions, grid_size=64)
     roi_max = positions.max(axis=0) - positions.min(axis=0)
@@ -168,7 +168,7 @@ for trial in range(3):
     # DBSCAN at small scale (r=30)
     null = BiologicalNullModel(seed=42)
     null.fit(pts)
-    mocks = null.generate_mocks(len(pts), 15)
+    mocks = null.generate_mocks(len(pts), n_mocks=15)
 
     db_small = DBSCANBaseline(eps_nm=22.5, min_samples=5)
     dr_small = db_small.fit(pts)
