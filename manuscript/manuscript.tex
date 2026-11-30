@@ -49,9 +49,8 @@ leave-one-out mock statistics yields well-calibrated $p$-values with
 finite mock samples. Applied to experimental SMLM data---nuclear pore
 complex localizations (STORM and DNA-PAINT) and DNA-origami
 nanostructures---the method correctly detects all structured datasets
-($p < 0.001$) while both CSR and permutation negative controls are
-correctly not detected, outperforming HDBSCAN which misses two of three
-structured datasets. Beyond binary detection, the multiscale variance
+($p < 0.001$) while both uniform negative controls are correctly not
+detected, outperforming HDBSCAN which misses two of three. Beyond binary detection, the multiscale variance
 and skewness curves provide interpretable structural fingerprints:
 different biological structures produce distinct scale-dependent
 signatures, enabling characterization of nanoscale organization without
@@ -462,11 +461,12 @@ STORM and DNA-PAINT techniques, with coordinates in camera pixel units
 We constructed realistic fields of view by placing multiple particles
 at random positions within a $5000 \times 5000 \times 500$~nm ROI and
 adding 2000 uniform background localizations to simulate non-specific
-signal. Two negative controls were included: a synthetic CSR dataset
-with the same total number of localizations as the STORM dataset, and a
-permutation control created by randomizing the NPC STORM positions
-uniformly within the same ROI (destroying spatial structure while
-preserving density and geometry).
+signal. Two negative controls were included, both consisting of uniform
+random localizations drawn within the same ROI with the same total count
+as the NPC STORM dataset. They are two independent draws from the same
+uniform null (random seeds $42$ and $123$) rather than two distinct
+control constructions, and neither contains any experimental
+localizations.
 
 \subsubsection{Detection results}
 
@@ -478,12 +478,15 @@ the same mock-based calibration (Table~\ref{tab:experimental}).
 
 \begin{table}[ht]
 \centering
-\caption{Detection results on experimental SMLM data from
-  Heydarian et al.\ \citep{heydarian2021} and two negative controls.
-  The multiscale test, DBSCAN, and Ripley correctly detect all three
-  structured datasets and both negative controls. HDBSCAN misdetects:
-  it fails to identify clustering in NPC PAINT and DNA-origami data,
-  and produces a false positive on the CSR control.}
+\caption{Detection results on semi-synthetic fields of view built from
+  experimentally acquired particles of Heydarian et al.\
+  \citep{heydarian2021}, with two uniform negative controls. The
+  multiscale test, DBSCAN, and Ripley detect all three structured
+  composites and correctly leave both controls undetected. HDBSCAN
+  misdetects: it fails to identify clustering in the NPC PAINT and
+  DNA-origami composites, and produces a false positive on the uniform
+  control. The two controls are independent draws from the same uniform
+  null, so they are a repeated check rather than two different ones.}
 \label{tab:experimental}
 \begin{tabular}{llcccccccc}
 \toprule
@@ -492,18 +495,19 @@ Dataset & $N$ & $p_\mathrm{var}$ & $p_\mathrm{skew}$ & MS & DBSCAN & Ripley & HD
 NPC STORM (30 + bg) & 5,526 & $< 0.001$ & $< 0.001$ & Det. & Det. & Det. & Det. \\
 NPC PAINT (25 + bg) & 4,356 & $< 0.001$ & $< 0.001$ & Det. & Det. & Det. & \textbf{Miss} \\
 DNA-origami (15 + bg) & 13,268 & $< 0.001$ & $< 0.001$ & Det. & Det. & Det. & \textbf{Miss} \\
-CSR control & 5,526 & 0.710 & 0.895 & Not det. & Not det. & Not det. & \textbf{FP} \\
-Permutation ctrl & 5,526 & 0.374 & 0.456 & Not det. & Not det. & Not det. & Not det. \\
+Uniform ctrl (seed 42) & 5,526 & 0.710 & 0.895 & Not det. & Not det. & Not det. & \textbf{FP} \\
+Uniform ctrl (seed 123) & 5,526 & 0.374 & 0.456 & Not det. & Not det. & Not det. & Not det. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The multiscale test, DBSCAN, and Ripley's $L$ function all correctly
-identify all three structured datasets and both negative controls.
+The multiscale test, DBSCAN, and Ripley's $L$ function all identify all
+three structured composites and leave both uniform controls undetected.
 HDBSCAN, despite being a more modern algorithm that does not require a
 fixed distance parameter, performs poorly with the cluster-count-based
-permutation calibration: it misses two of three structured datasets (NPC
-PAINT, DNA-origami) and produces a false positive on the CSR control.
+permutation calibration: it misses two of three structured composites
+(NPC PAINT, DNA-origami) and produces a false positive on a uniform
+control.
 This occurs because HDBSCAN identifies density fluctuations as clusters
 even in uniform random data, making the cluster-count statistic
 unreliable for detection. This result illustrates a key advantage of our
@@ -520,7 +524,7 @@ experimental datasets reveal distinctive structural fingerprints
 variance excess at intermediate scales consistent with the $\sim$107~nm
 ring diameter, while the DNA-origami tetrahedra produce a sharper
 variance peak reflecting their smaller, more defined vertex clusters. The
-CSR and permutation controls show flat variance curves consistent with
+two uniform controls show flat variance curves consistent with
 the mock envelope. These structural signatures are produced automatically
 by the test and require no prior knowledge of the biological structure.
 
