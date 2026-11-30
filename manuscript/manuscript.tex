@@ -46,9 +46,10 @@ Deviations from a biological null model are quantified using a
 covariance-aware chi-squared statistic with Ledoit--Wolf shrinkage
 regularization. A corrected chi-squared calibration procedure based on
 leave-one-out mock statistics yields well-calibrated $p$-values with
-finite mock samples. Applied to experimental SMLM data---nuclear pore
-complex localizations (STORM and DNA-PAINT) and DNA-origami
-nanostructures---the method correctly detects all structured datasets
+finite mock samples. Applied to semi-synthetic fields of view assembled
+from experimentally acquired particles---nuclear pore complex
+localizations (STORM and DNA-PAINT) and DNA-origami
+nanostructures---the method detects all structured composites
 ($p < 0.001$) while both uniform negative controls are correctly not
 detected, outperforming HDBSCAN which misses two of three. Beyond binary detection, the multiscale variance
 and skewness curves provide interpretable structural fingerprints:
@@ -157,8 +158,9 @@ contributions are:
   \item Demonstration that the multiscale variance and skewness curves
         serve as interpretable structural fingerprints of nanoscale
         organization.
-  \item Comprehensive validation on experimental data (three imaging
-        modalities, two negative controls) and synthetic benchmarks
+  \item Validation on semi-synthetic fields of view built from
+        experimentally acquired particles (two imaging modalities, two
+        uniform controls) and synthetic benchmarks
         (nine experiments covering false positive rates, sensitivity,
         parameter robustness, geometry, imaging conditions, biological
         use cases, and runtime).
@@ -435,13 +437,15 @@ that characterizes the method's statistical properties in controlled
 conditions.
 
 % ────────────────────────────────────────────────────────────
-\subsection{Experimental data: detection and structural fingerprints}
+\subsection{Semi-synthetic fields of view: detection and structural
+             fingerprints}
 \label{sec:exp-i}
 
 \subsubsection{Datasets}
 
-To validate the method on real SMLM data, we applied the multiscale
-test to published 3D localization datasets from Heydarian et al.\
+To test the method on experimentally acquired localizations, we applied
+the multiscale test to published 3D localization datasets from
+Heydarian et al.\
 \citep{heydarian2021}, obtained from the 4TU.ResearchData repository.
 These datasets contain individually segmented particles imaged with
 STORM and DNA-PAINT techniques, with coordinates in camera pixel units
@@ -467,6 +471,19 @@ as the NPC STORM dataset. They are two independent draws from the same
 uniform null (random seeds $42$ and $123$) rather than two distinct
 control constructions, and neither contains any experimental
 localizations.
+
+These fields of view are therefore \emph{semi-synthetic}: the
+within-particle geometry and localization noise are experimentally
+acquired, while each particle's position in the field of view is drawn
+uniformly at random and the background is simulated. This design tests
+whether the method operates correctly on real localization geometries
+and noise, and it is the reason the detection outcome is not in
+question: compact particles inserted into a uniform background are
+clustered by construction. It does \emph{not} establish that the method
+generalizes to unmodified biological fields of view, in which the
+spatial arrangement of structures is itself the unknown. No claim about
+how molecular assemblies are arranged in cells is supported by these
+runs.
 
 \subsubsection{Detection results}
 
@@ -515,7 +532,7 @@ approach: the multiscale test produces natively calibrated $p$-values,
 whereas adapting cluster-identification algorithms for the detection
 question requires method-specific tuning of the detection criterion.
 
-\subsubsection{Structural fingerprints from experimental data}
+\subsubsection{Structural fingerprints from the semi-synthetic composites}
 \label{sec:fingerprints}
 
 Beyond binary detection, the multiscale variance curves from the
@@ -683,9 +700,11 @@ all thresholds.
 \textbf{Pipeline FPR.} When simulated blinking and correction are
 included, the pipeline FPR is 100\% at all significance levels. This
 artifact arises from the blinking simulation model (see
-Section~\ref{sec:discussion-limitations}), not the test itself. Our
-experimental results (Section~\ref{sec:exp-i}) confirm correct behavior
-on real data.
+Section~\ref{sec:discussion-limitations}), not the test itself. Note
+that the semi-synthetic runs of Section~\ref{sec:exp-i} cannot be used
+to discharge this: they start from already-localized particles and never
+pass through blinking simulation or correction, so they leave the
+pipeline FPR untested.
 
 \subsubsection{Sensitivity / power analysis}
 \label{sec:exp-b}
@@ -859,13 +878,13 @@ beyond the scope of this work.
 The method provides calibrated per-test $p$-values (9.0\% FPR at
 $\alpha = 0.05$ from 200 null datasets, compared to the nominal 5\%),
 is robust across all tested parameters, handles diverse cluster
-geometries including elongated and ring-shaped structures, and
-generalizes to experimental data from multiple imaging modalities. The
-HDBSCAN comparison is particularly informative: despite being a modern
-algorithm that automatically discovers clusters at varying densities,
-HDBSCAN misses 2/3 of structured experimental datasets and produces a
-false positive on CSR when using cluster-count-based permutation
-calibration. This underscores the value of methods that produce natively
+geometries including elongated and ring-shaped structures, and runs
+correctly on experimentally acquired localization geometries from two
+imaging modalities. The HDBSCAN comparison is particularly informative:
+despite being a modern algorithm that automatically discovers clusters
+at varying densities, HDBSCAN misses 2/3 of the structured
+semi-synthetic composites and produces a false positive on a uniform
+control when using cluster-count-based permutation calibration. This underscores the value of methods that produce natively
 calibrated statistical outputs.
 
 The structural fingerprint capability adds biological interpretability
@@ -911,9 +930,11 @@ reaches 100\%. The root cause is that with 500 imaging frames and a
 dark-frame window of 5 frames, the temporal merging probability is only
 $\sim$2\%, leaving each molecule as $\sim$5 separate localizations
 clustered within $\sim$15~nm. These residual mini-clusters represent
-genuine non-CSR structure. This is specific to the simulation model;
-our experimental results confirm correct behavior on real data. We
-recommend validating the pipeline on experimental negative controls when
+genuine non-CSR structure. This is specific to the simulation model,
+but it is \emph{not} offset by the semi-synthetic runs, which bypass
+blinking entirely; the pipeline FPR on real blinking data is unmeasured
+here. We recommend validating the pipeline on experimental negative
+controls when
 available.
 
 \subsubsection{Detection without localization}
@@ -959,8 +980,10 @@ DNA-PAINT) and two structurally distinct targets: nuclear pore complexes
 (ring-shaped protein assemblies with 8-fold symmetry at $\sim$107~nm)
 and DNA-origami tetrahedra (four precisely positioned point clusters).
 This structural diversity---ring geometry versus point clusters, protein
-versus synthetic---is more important than dataset count for establishing
-generalizability. Nonetheless, validation on additional receptor
+versus synthetic---matters more than dataset count, but it bears on the
+range of \emph{particle geometries} tested, not on generalization to
+unmodified biological fields of view, which these runs do not address.
+Validation on additional receptor
 clustering datasets (e.g., TCR, BCR, EGFR), membrane protein
 distributions, and data from independent laboratories would further
 strengthen the method's applicability claims. Emerging platforms such as
