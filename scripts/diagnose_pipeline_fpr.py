@@ -136,19 +136,27 @@ def main():
     ap.add_argument("--reps", type=int, default=15)
     ap.add_argument("--n-molecules", type=int, default=5000)
     ap.add_argument("--n-mocks", type=int, default=20)
+    ap.add_argument("--sweep-window", action="store_true",
+                    help="sweep the corrector's max_dark_frames instead")
     ap.add_argument("--out", default="results/pipeline_fpr_diagnosis.json")
     args = ap.parse_args()
 
-    # (label, mean_dark, r_lateral, f_clust, use_molecule_positions)
-    conditions = [
-        ("CONTROL molecule positions",  None, 30.0, 0.0, True),
-        ("uniform frames,  r_lat 30",   None, 30.0, 0.0, False),
-        ("uniform frames,  r_lat 75",   None, 75.0, 0.0, False),
-        ("burst 1f,        r_lat 30",      1, 30.0, 0.0, False),
-        ("burst 1f,        r_lat 75",      1, 75.0, 0.0, False),
-        ("burst 3f,        r_lat 75",      3, 75.0, 0.0, False),
-        ("POWER f=0.15 burst 1f r_lat 75", 1, 75.0, 0.15, False),
-    ]
+    # (label, mean_dark, r_lateral, f_clust, use_molecule_positions, max_dark)
+    if args.sweep_window:
+        conditions = [
+            (f"dark {d}f, r75, window {w}f", d, 75.0, 0.0, False, w)
+            for d in (3, 10) for w in (5, 20, 50)
+        ] + [("POWER f=0.15 dark 10f r75 window 50f", 10, 75.0, 0.15, False, 50)]
+    else:
+        conditions = [
+            ("CONTROL molecule positions",  None, 30.0, 0.0, True,  5),
+            ("uniform frames,  r_lat 30",   None, 30.0, 0.0, False, 5),
+            ("uniform frames,  r_lat 75",   None, 75.0, 0.0, False, 5),
+            ("burst 1f,        r_lat 30",      1, 30.0, 0.0, False, 5),
+            ("burst 1f,        r_lat 75",      1, 75.0, 0.0, False, 5),
+            ("burst 3f,        r_lat 75",      3, 75.0, 0.0, False, 5),
+            ("POWER f=0.15 burst 1f r_lat 75", 1, 75.0, 0.15, False, 5),
+        ]
     report = {
         "settings": {
             "reps": args.reps, "n_molecules": args.n_molecules,
@@ -161,7 +169,7 @@ def main():
         "conditions": {},
     }
 
-    for label, mean_dark, r_lat, f_clust, use_mol in conditions:
+    for label, mean_dark, r_lat, f_clust, use_mol, max_dark in conditions:
         det, nmerged, pv, ps = [], [], [], []
         t0 = time.time()
         for rep in range(args.reps):
@@ -170,6 +178,7 @@ def main():
             ds = build(mol, nb, noise, ph, mean_dark, seed, f_clust)
             r = _run_pipeline(ds, n_mocks=args.n_mocks,
                               r_lateral=r_lat, r_axial=2 * r_lat,
+                              max_dark_frames=max_dark,
                               use_molecule_positions=use_mol,
                               run_baselines=False)
             det.append(bool(r["ms_detected"]))
@@ -179,6 +188,7 @@ def main():
         rate = float(np.mean(det))
         report["conditions"][label] = {
             "mean_dark_frames": mean_dark, "r_lateral": r_lat,
+            "max_dark_frames": max_dark,
             "f_clust": f_clust, "use_molecule_positions": use_mol,
             "detection_rate": rate,
             "is_power_not_fpr": f_clust > 0,

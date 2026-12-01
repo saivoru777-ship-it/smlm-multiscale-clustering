@@ -166,6 +166,7 @@ def _run_pipeline(
     alpha: float = 0.05,
     r_lateral: float = 30.0,
     r_axial: float = 60.0,
+    max_dark_frames: int = 5,
     use_molecule_positions: bool = False,
     run_baselines: bool = True,
 ) -> dict:
@@ -196,7 +197,8 @@ def _run_pipeline(
     else:
         # Full pipeline with blinking correction
         corrector = BlinkingCorrector(
-            r_lateral=r_lateral, r_axial=r_axial, max_dark_frames=5)
+            r_lateral=r_lateral, r_axial=r_axial,
+            max_dark_frames=max_dark_frames)
         blink_result = corrector.correct(
             dataset.raw_positions, dataset.raw_frames, dataset.raw_photons)
         positions = blink_result.positions
