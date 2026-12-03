@@ -118,3 +118,66 @@ assigned but never used.
 
 Being unable to resolve it is itself a legitimate reason to narrow the paper's
 claim rather than keep spending compute on it.
+
+---
+
+# Addendum: the endpoint's null target is not 5%
+
+A further correction, to section 1 and section 2 above. Verified in the code:
+`validation/comprehensive_study.py:253` is
+
+    ms_detected = (p_var < alpha) or (p_skew < alpha)
+
+with no multiplicity adjustment anywhere in the endpoint. The primary endpoint
+is therefore an OR of two tests each at per-test alpha = 0.05, whose null level
+is **not** 0.05. Under independence it is 1 - 0.95^2 = 0.0975; the Bonferroni
+bound is 0.10; positive correlation between the variance and skewness statistics
+pushes it back toward 0.05. The manuscript reports exactly this logic for its own
+numbers (per-test 9.0%, combined 16.0%, "consistent with 1 - (1 - 0.09)^2 =
+17.2% under independence").
+
+**This corrects me in one direction.** I wrote above, and said so in my report,
+that "the test is anti-conservative before any merging happens", citing the
+reference arm at 0.12 and the manuscript's 16.0%. Both citations were wrong for
+that claim. The reference arm, 6/50 = 0.120 with CI [0.045, 0.243], contains
+0.0975 and is consistent with an OR rule behaving exactly as designed. The
+manuscript's 16.0% (CI [0.112, 0.218]) is consistent with the OR prediction from
+its own per-test rate, as the manuscript itself says. Neither is evidence of
+anti-conservatism.
+
+What does survive is narrower and is about the **per-test** rate, not the
+composite: 18/200 = 0.090 with CI [0.054, 0.139], which excludes nominal 0.05.
+So the per-test calibration is significantly anti-conservative at 200
+replicates, and the composite rule is then behaving correctly given that. The
+right statement is "the per-test rate is modestly anti-conservative, and the OR
+rule inherits it", not "the test is anti-conservative".
+
+**And it corrects me in the other direction, in favour of the result.** My "13
+against 11 is underpowered" was true only of my own cap of 0.22, which was an
+arbitrary choice. Against a *principled* null target for this endpoint:
+
+    dark 5f, window 30f (best at dark 5f)   13/50  0.260  CI [0.146, 0.403]
+        CI lower bound 0.146 > 0.0975 (independent target)      yes
+        CI lower bound 0.146 > 0.100   (Bonferroni bound)       yes
+
+    dark 1f, window 15f                      2/50  0.040  CI [0.005, 0.137]  contains 0.0975
+    held-out dark 3f, window 20f              7/50  0.140  CI [0.058, 0.267]  contains 0.0975
+
+So the dark 5f cell is **decisively** elevated above any defensible null level
+for this endpoint, not marginally so, while the short-dark-time cells are
+consistent with correct behaviour. The substantive conclusion is firmer than
+section 2 above allowed, and cleaner:
+
+> With a well-chosen window, short dark times give a composite false-positive
+> rate consistent with the endpoint's own null level. At a mean dark time of 5
+> frames, the best window in the swept range is significantly above it.
+
+The FAIL and the pre-registration are still unchanged; section 3's oracle point
+is unaffected and remains the most important limitation.
+
+Lesson for the manuscript's own wording, independent of all this: an OR of two
+alpha-level tests should never be described against the per-test alpha. The
+manuscript gets this right in its Results and its Sidak discussion. My
+pre-registration section 2 named the OR rule and then wrote "alpha = 0.05"
+beside it without stating the composite target, which is how I came to compare
+against the wrong number.
