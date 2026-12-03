@@ -1,0 +1,22 @@
+{
+  "preregistration_commit": "a015427",
+  "outcome": "FAIL",
+  "failed_at": "section 5 step 3",
+  "reference_fpr_tune": 0.12,
+  "step2_cap": 0.22,
+  "surviving_tune_cells": [
+    {
+      "dark": 1,
+      "window": 10,
+      "fpr": 0.14,
+      "merge_ratio": 0.991956
+    },
+    {
+      "dark": 1,
+      "window": 15,
+      "fpr": 0.04,
+      "merge_ratio": 0.9881280000000001
+    }
+  ],
+  "selected_k": null
+}
