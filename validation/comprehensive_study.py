@@ -96,8 +96,10 @@ def _corrected_chi2_pvalue(real_curve_values, mock_curves_values, shrinkage=0.1)
     anti-conservative at this mock count, not calibrated. That number and the
     candidate mechanisms for it are in results/CALIBRATION_AUDIT.md.
 
-    An exact Monte Carlo p-value is returned only by the fallback branch
-    below, which is reached when the fitted moments are non-positive.
+    The fallback branch below -- reached only when the fitted moments are
+    non-positive -- returns a rank-based Monte Carlo p-value instead. That is
+    not exact either: it compares the real statistic to the same leave-one-out
+    mock statistics, so it inherits the n-versus-(n-1) asymmetry above.
     """
     from scipy import stats as sp_stats
 
