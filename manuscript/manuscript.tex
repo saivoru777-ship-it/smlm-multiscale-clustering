@@ -873,8 +873,9 @@ beyond the scope of this work.
 
 \subsection{Strengths}
 
-The method provides calibrated per-test $p$-values (9.0\% FPR at
-$\alpha = 0.05$ from 200 null datasets, compared to the nominal 5\%),
+The method provides per-test $p$-values against an explicit null model,
+with a measured false positive rate (9.0\% at $\alpha = 0.05$ from 200 null
+datasets, against a nominal 5\%: anti-conservative, not calibrated),
 is robust across all tested parameters, handles diverse cluster
 geometries including elongated and ring-shaped structures, and runs
 correctly on experimentally acquired localization geometries from two
@@ -882,8 +883,10 @@ imaging modalities. The HDBSCAN comparison is particularly informative:
 despite being a modern algorithm that automatically discovers clusters
 at varying densities, HDBSCAN misses 2/3 of the structured
 semi-synthetic composites and produces a false positive on a uniform
-control when using cluster-count-based permutation calibration. This underscores the value of methods that produce natively
-calibrated statistical outputs.
+control when using cluster-count-based permutation calibration. This
+underscores the value of methods that test against an explicit null model
+rather than a tuned threshold---while noting that our own calibration is
+approximate, at the measured rate given above.
 
 The structural fingerprint capability adds biological interpretability
 beyond binary detection, connecting the method to the broader question of

@@ -70,19 +70,34 @@ def _save_json(data: dict, filepath: Path) -> None:
 
 def _corrected_chi2_pvalue(real_curve_values, mock_curves_values, shrinkage=0.1):
     """
-    Compute a calibrated p-value using a permutation-calibrated F-distribution.
+    Approximate parametric p-value for a multiscale curve against mocks.
 
-    The standard chi2(dof) reference distribution is anti-conservative when
-    the covariance matrix is estimated from finite mocks. We use two
-    corrections:
+    What this function computes, in order:
 
-    1. Hotelling T^2 scaling: accounts for the fact that the mock mean has
-       uncertainty. Converts chi2 to an F-statistic: F ~ F(p, n-p).
+    1. A shrunk covariance of the mock curves (convex blend of the sample
+       covariance with its own diagonal, weight `shrinkage` on the diagonal),
+       and the Mahalanobis statistic of the real curve about the mock mean.
+    2. The same quadratic statistic for each mock, leave-one-out: mock i is
+       scored against the mean and covariance of the remaining mocks.
+    3. A scaled chi-squared fitted to those leave-one-out statistics by
+       matching their mean and variance (method of moments), with the
+       effective degrees of freedom floored at 1.
+    4. The upper-tail probability of the real statistic under that fit.
 
-    2. Empirical calibration: compute leave-one-out chi2 for each mock to
-       estimate the actual null distribution scale, then adjust.
+    What it is not: this is not a permutation test, and no F-distribution is
+    involved. Step 3 is a two-moment parametric fit, so the p-value is
+    approximate. Exactness would additionally require the real statistic to
+    be exchangeable with the leave-one-out mock statistics, and it is not, by
+    construction: the real statistic is scored against an n-mock reference
+    while each mock statistic is scored against n-1.
 
-    This gives well-calibrated p-values even with 10-20 mocks.
+    Measured behaviour: over 200 CSR datasets the per-test rejection rate at
+    alpha = 0.05 is 9.0% (18/200, Clopper-Pearson [0.054, 0.139]) -- that is,
+    anti-conservative at this mock count, not calibrated. That number and the
+    candidate mechanisms for it are in results/CALIBRATION_AUDIT.md.
+
+    An exact Monte Carlo p-value is returned only by the fallback branch
+    below, which is reached when the fitted moments are non-positive.
     """
     from scipy import stats as sp_stats
 
