@@ -93,7 +93,13 @@ Established:
 - Under the manuscript's own configuration the pipeline FPR is 1.00 and the
   cause is under-merging, with a merge ratio of 4.89x. Decisive.
 - The merge window's effect is two-sided and non-monotone, decisively so at the
-  extremes, and the window that performs best does not scale linearly with dark
+  extremes, and no single k satisfies the registered filters at both tune dark
+  times. (CORRECTION, 2026-12-06: the clause that followed here claimed the
+  best-performing window does not scale linearly with dark time. That requires
+  locating the minimum at each dark time, which 50 replicates do not do -- 0.26
+  vs 0.36 is 13 runs vs 18. Withdrawn; see section 108 of this file, which
+  already said the optimum's location is not established. The selection failure
+  does not depend on it.) The window that performs best does not scale linearly with dark
   time (15f at dark 1f, 30f at dark 5f).
 - Merging adds miscalibration beyond the test's own. Clear at the extremes;
   suggestive, not decisive, near the threshold.

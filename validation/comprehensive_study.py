@@ -244,10 +244,12 @@ def _run_pipeline(
     ms_results = detector.test(
         positions, mock_positions, scale_range, shrinkage=shrinkage)
 
-    # Extract results — use permutation p-values for exact calibration
-    # The chi2(dof) reference distribution is anti-conservative with finite
-    # mocks. Permutation p-values compare the real chi2 to mock-vs-mock
-    # chi2 values, giving exact FPR calibration.
+    # Extract results. Note: p_var and p_skew below come from
+    # _corrected_chi2_pvalue, which is an approximate parametric fit, NOT a
+    # permutation test and NOT exactly calibrated. Measured per-test rejection
+    # rate on CSR is 9.0% at alpha=0.05 (18/200). See results/CALIBRATION_AUDIT.md.
+    # The *_chi2 values extracted here are the plain chi2(dof) p-values and are
+    # kept only for reference; they are not the endpoint.
     p_var_chi2 = ms_results['variance']['p_value']
     p_skew_chi2 = ms_results['skewness']['p_value']
 
@@ -256,7 +258,7 @@ def _run_pipeline(
     var_mock_curves = ms_results['variance'].get('mock_curves', [])
     skew_mock_curves = ms_results['skewness'].get('mock_curves', [])
 
-    # Permutation p-values
+    # Mock curve values, passed to the parametric fit below (not a permutation)
     var_mock_vals = [mc['values'] for mc in var_mock_curves
                      if len(mc['values']) == len(var_curve.get('values', []))]
     skew_mock_vals = [mc['values'] for mc in skew_mock_curves

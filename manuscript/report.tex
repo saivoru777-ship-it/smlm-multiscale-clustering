@@ -9,7 +9,7 @@
 \usepackage{xcolor}
 
 \title{A multiscale counts-in-cells test for clustering in SMLM data:\\
-       measured calibration, and a pre-registered negative result\\
+       measured error rates, and a pre-registered negative result\\
        for the blink-corrected pipeline}
 
 \author{%
@@ -26,124 +26,131 @@
 \noindent
 This is a technical report, not a validation study. It describes a multiscale
 counts-in-cells test for clustering in single-molecule localization microscopy
-(SMLM), reports what its error rates were measured to be rather than what they
-were intended to be, and reports a pre-registered attempt to make the full
+(SMLM), reports the error rates that were measured rather than the ones
+intended, and reports a pre-registered attempt to make the full
 pipeline---simulation, blinking correction, test---operate at a usable false
 positive rate, which failed.
 
-Three findings are the substance of the report. First, the test's $p$-values
-come from an approximate parametric fit, not a permutation construction, and
-its measured per-test rejection rate on complete spatial randomness is
-$9.0\%$ (18/200, Clopper--Pearson $[0.054, 0.139]$) at a nominal $5\%$; the
-two-statistic OR endpoint rejects at $16.0\%$ and a \v{S}id\'ak-corrected
-endpoint at $8.5\%$, and both intervals exclude $0.05$. Second, a
-pre-registered sweep of 26 grid cells at 50 replicates each, with the
-selection rule, thresholds, held-out conditions and stopping rule committed
-before any cell was run, failed mechanically at the registered selection step:
-no window scaling survived both tuning conditions. Third, at the longest
-held-out dark time, every merge window in the swept range produced a false
-positive rate of $1.00$ (50/50) on data containing no clusters, including the
-window that recovered the mean molecule count to within $0.7\%$---so agreement
-in aggregate molecule count does not track whether the subsequent test is
-usable.
+On 200 cluster-free datasets at known molecule positions, the test's
+$p$-values---which come from an approximate parametric fit, not a permutation
+construction---reject at $9.0\%$ per statistic (18/200, Clopper--Pearson
+$[0.054, 0.139]$) against a nominal $5\%$, and the two-statistic OR endpoint
+actually used rejects at $16.0\%$. In the same 200 datasets, Ripley's $L$
+rejects at $8.5\%$ and DBSCAN at $0.0\%$. Because the three methods do not
+operate at matched false positive rates, we make no comparative sensitivity
+claim, and a claim of that kind in earlier drafts of this work is withdrawn.
 
-We do not claim a validated clustering detector. We report the statistic, its
-measured error rates, the comparative results that do not depend on those
-rates, and a negative result about the pipeline that we believe is the most
-transferable part of the work: the standard practice of validating blinking
-correction by checking recovered molecule counts does not validate the
-inference performed afterwards.
+A pre-registered sweep of 26 grid cells at 50 replicates each---rule form,
+thresholds, held-out conditions and stopping rule all committed before any cell
+was run---failed at the registered selection step: no single window scaling
+satisfied the registered filters at both tuning conditions. Within that sweep,
+at mean dark time 5 frames, the recovered molecule count changes by $4.6\%$
+(merge ratio $1.021 \to 0.975$) while the false positive rate on cluster-free
+data moves from $1.00$ to $0.26$. Checking that blinking correction recovered
+the right molecule count---the check our own pre-registration used---therefore
+does not indicate whether the test performed afterwards is usable. Under the
+full pipeline, all three methods tested, not only ours, reject on $200/200$
+cluster-free datasets.
+
+We do not claim a validated clustering detector. We report the statistic, the
+measured error rates, a negative result about the pipeline, and an explicit
+list of what this work does not establish.
 \end{abstract}
 
 \section{Scope: what this report claims}
 \label{sec:scope}
 
 The work began as an attempt to build a calibrated detection test for
-nanoscale clustering in SMLM. It did not succeed at that, and this report is
-written to record what it did establish. To keep the distinction visible
-throughout, the claims are stated once, here, in full.
+nanoscale clustering in SMLM. It did not succeed at that, and this report
+records what it did establish. The claims are stated once, here, in full.
 
 \paragraph{Claimed.}
 \begin{enumerate}
 \item A multiscale statistic---variance-to-mean ratio and skewness of
-  counts-in-cells across a logarithmic range of scales, compared to an
-  explicit null model through a shrinkage-regularized quadratic form---is
-  defined, implemented, and runs at the sizes relevant to SMLM
+  counts-in-cells across a logarithmic range of scales, each compared to an
+  explicit null model through a shrinkage-regularized quadratic
+  form---is defined, implemented, and runs at SMLM-relevant sizes
   (Sections~\ref{sec:method}, \ref{sec:runtime}).
-\item Its $p$-values are produced by an approximate parametric fit whose
-  measured rejection rate under complete spatial randomness (CSR) is
-  $9.0\%$ per test at nominal $\alpha = 0.05$ (Section~\ref{sec:calibration}).
-  The rate is a measurement, reported as such.
+\item Its $p$-values come from an approximate parametric fit whose measured
+  rejection rate on cluster-free data is $9.0\%$ per statistic at nominal
+  $\alpha = 0.05$ (Section~\ref{sec:calibration}). The rate is a measurement.
 \item The decision rule actually used is an unadjusted OR of two
-  $\alpha$-level tests, whose null level is therefore near $0.0975$ and not
-  $0.05$; the measured $16.0\%$ is consistent with the OR of its own measured
-  per-test rate (Section~\ref{sec:calibration}).
-\item On semi-synthetic fields of view assembled from experimentally acquired
-  particle geometries, the test flags all three structured composites and
-  neither uniform control, while HDBSCAN with cluster-count permutation
-  calibration flags one of three and produces a false positive on a uniform
-  control (Section~\ref{sec:semisynthetic}). This comparison does not depend
-  on our calibration being nominal.
-\item The multiscale curves differ between structure types in a reproducible,
-  scale-dependent way (Section~\ref{sec:fingerprints}). This is a descriptive
-  observation; no inferential claim is attached to it.
-\item \textbf{The full pipeline is not calibrated, the dependence on the
-  blinking-correction window is two-sided, and a pre-registered one-parameter
-  rule for setting that window failed} (Section~\ref{sec:sweep}).
-\item \textbf{Agreement between the recovered and true molecule count does not
-  track whether the downstream test is usable} (Section~\ref{sec:count}).
+  $\alpha$-level tests, so its level is neither $\alpha$ nor derivable from
+  $\alpha$ by the usual bound, since the component tests are themselves not
+  valid at $\alpha$ (Section~\ref{sec:method}).
+\item \textbf{The full pipeline is not calibrated; the dependence on the
+  blinking-correction window is two-sided; and a pre-registered one-parameter
+  rule for setting that window failed at the registered selection step}
+  (Section~\ref{sec:sweep}).
+\item \textbf{Agreement between the recovered and the true molecule count does
+  not indicate whether the downstream test is usable}
+  (Section~\ref{sec:count}).
+\item Under the pipeline, all three methods tested reject on every one of 200
+  cluster-free datasets, so this failure is not specific to our statistic
+  (Section~\ref{sec:sweep}).
+\item On five constructed semi-synthetic conditions, our test and HDBSCAN
+  reached different decisions (Section~\ref{sec:semisynthetic}). This is a
+  record of what happened on five single runs, not a comparison of methods.
+\item The multiscale curves differ between structure types in a
+  scale-dependent way (Section~\ref{sec:fingerprints}). Descriptive only.
 \end{enumerate}
 
 \paragraph{Not claimed.}
 \begin{enumerate}
-\item Not that the $p$-values are calibrated, exact, or that any error rate is
-  controlled at its nominal level. The measured rates exclude the nominal
-  level.
+\item Not that the $p$-values are calibrated or exact, nor that any error rate
+  is controlled at its nominal level.
 \item Not a validated clustering detector, for raw localizations or otherwise.
+\item \textbf{Not that this test is more sensitive than DBSCAN or Ripley's
+  $L$.} The three operate at measured false positive rates of $16.0\%$,
+  $0.0\%$ and $8.5\%$ on the same cluster-free data
+  (Table~\ref{tab:nullrates}), so the power comparisons available here are not
+  at matched false positive rates and do not support an ordering of methods.
+  Earlier drafts claimed such an ordering; it is withdrawn.
 \item Not applicability to raw localization data without blinking correction
-  that has been validated externally, by some criterion this report does not
-  supply.
+  validated by some criterion this report does not supply.
 \item Not generalization to unmodified biological fields of view. Every
-  experimental input here is a semi-synthetic composite: real particle
-  geometries placed at coordinates we chose, on a background we generated.
+  experimental input is a semi-synthetic composite.
 \item Not that the leave-one-out correction \emph{reduces} the
-  anti-conservatism of the plain $\chi^2$ reference. No comparison between the
-  two was run; the claim appeared in an earlier draft and is withdrawn.
-\item Not any statement about whether localizations were assigned to the
-  correct molecules by the merging step, or about the geometric accuracy of
-  merged positions. Both are unmeasured (Section~\ref{sec:unmeasured}).
+  anti-conservatism of the plain $\chi^2$ reference; no such comparison was
+  run, and that claim is withdrawn.
+\item Not anything about whether localizations were assigned to the correct
+  molecules, or about the geometric accuracy of merged positions
+  (Section~\ref{sec:unmeasured}).
+\item Not that the result of Section~\ref{sec:count} generalizes to the
+  blinking-correction literature. We have not read that literature for this
+  question (Section~\ref{sec:discussion}).
 \item Not an upper bound on what any procedure could achieve. One restricted
-  procedure, which had access to quantities a real experiment does not
-  provide, failed. That bounds the procedure.
-\item Not bit-level reproducibility of the published numbers
+  procedure, with access to quantities a real experiment does not supply,
+  failed. That bounds the procedure.
+\item Not bit-level reproducibility of these numbers
   (Section~\ref{sec:repro}).
 \end{enumerate}
 
-\section{The method, and the decision rule's actual level}
+\section{The method, and what the decision rule's level is not}
 \label{sec:method}
 
 Let the field of view be partitioned into cubic cells of side $\ell$ for each
-of a logarithmic sequence of scales $\ell_1 < \dots < \ell_S$. At each scale
-we compute the variance-to-mean ratio and the skewness of the per-cell counts,
-giving a $2S$-vector $\mathbf{x}$ summarizing the point pattern across scales.
-A null model---CSR on the observed bounding box, or a fitted biological
-null---supplies $M$ mock realizations, from which we form a mean
-$\bar{\mathbf{x}}$ and a covariance $\hat{\Sigma}$, shrunk toward its own
-diagonal with weight $\lambda = 0.1$. The test statistic is the resulting
-quadratic form
+of $S = 12$ logarithmically spaced scales. At each scale we compute the
+variance-to-mean ratio and the skewness of the per-cell counts. These are kept
+as \emph{two separate} $S$-vectors, not combined. A null model---complete
+spatial randomness (CSR) on the observed bounding box, or a fitted biological
+null---supplies $M$ mock realizations. For each of the two curves separately we
+form a mock mean $\bar{\mathbf{x}}$ and an $S \times S$ covariance, shrunk
+toward its own diagonal with weight $\lambda = 0.1$, and compute
 \[
   T = (\mathbf{x} - \bar{\mathbf{x}})^{\top}
       \hat{\Sigma}_{\lambda}^{-1}
-      (\mathbf{x} - \bar{\mathbf{x}}).
+      (\mathbf{x} - \bar{\mathbf{x}}),
 \]
+giving two statistics, $T_{\mathrm{var}}$ and $T_{\mathrm{skew}}$, with two
+$p$-values. A single joint statistic over both curves is \emph{not} computed.
 
-The $p$-value is \emph{not} obtained by ranking $T$ against mock statistics.
-It is obtained by computing a leave-one-out statistic $T_i$ for each mock
-(mock $i$ scored against the mean and covariance of the remaining $M-1$
-mocks), fitting a scaled $\chi^2$ to $\{T_i\}$ by matching their mean and
-variance, and reading the upper-tail probability of $T$ under that fit. This
-is a two-moment parametric approximation. It is worth stating plainly what it
-would need in order to be exact, because it does not have it: the real
+Each $p$-value is obtained not by ranking $T$ against mock statistics but by
+computing a leave-one-out statistic $T_i$ for each mock (mock $i$ scored
+against the mean and covariance of the remaining $M-1$), fitting a scaled
+$\chi^2$ to $\{T_i\}$ by matching their mean and variance, and reading the
+upper-tail probability of $T$ under that fit. This is a two-moment parametric
+approximation. What it would need to be exact, and does not have: the real
 statistic would have to be exchangeable with the leave-one-out mock
 statistics, and it is not, by construction---$T$ is scored against an
 $M$-mock reference while each $T_i$ is scored against $M-1$. An earlier
@@ -151,87 +158,126 @@ version of this work described the procedure as a permutation-calibrated
 $F$-test. No $F$ distribution is involved and no permutation test is
 performed; that description was wrong and is withdrawn.
 
-\paragraph{The endpoint is an OR, and its level is not $\alpha$.}
-A dataset is declared clustered when \emph{either} the variance statistic or
-the skewness statistic rejects at level $\alpha$. Under independence the null
-level of that rule is $1 - (1-\alpha)^2 = 0.0975$ at $\alpha = 0.05$, and
-under arbitrary dependence it is at most $2\alpha = 0.10$. Comparing the
-measured OR rate to $5\%$ is therefore the wrong comparison, and earlier
-drafts of this work made it. The appropriate per-test comparison is to
-$\alpha$; the appropriate composite comparison is to $0.0975$, or to $0.05$
-only after a \v{S}id\'ak or Bonferroni adjustment of the per-test threshold.
+\paragraph{The endpoint, and why its level cannot be derived.}
+A dataset is declared clustered when \emph{either} statistic rejects at level
+$\alpha$. For two \emph{valid} $\alpha$-level tests the OR rule would have
+level $1-(1-\alpha)^2 = 0.0975$ under independence and at most $2\alpha$ under
+arbitrary dependence. Neither applies here. The two statistics are functions
+of the same cell counts and are not independent, and---more decisively---each
+component test is measurably not valid at $\alpha$
+(Section~\ref{sec:calibration}). So $0.0975$ is not this rule's level; it is
+what the level would be for a pair of tests this pair is not. The only
+defensible statement about the rule's level is the measured one. Earlier drafts
+compared the measured OR rate to $5\%$, which was the wrong comparison, and
+a subsequent correction then used $0.0975$ as though it were the rule's level,
+which was also wrong.
 
-\section{Measured calibration on known molecule positions}
+\section{Measured rejection rates on cluster-free data}
 \label{sec:calibration}
 
 Experiment~A applied the test to 200 independent CSR datasets at known
-molecule positions---no blinking, no merging---so as to isolate the
-statistical behaviour of the test from imaging artifacts.
+molecule positions---no blinking, no merging---isolating the statistical
+behaviour of the test from imaging artifacts. All counts below were recomputed
+from the 200 stored $p$-value pairs in
+\texttt{results/final/A\_fpr.json}.
 
 \begin{table}[ht]
 \centering
-\caption{Measured rejection rates under CSR, 200 datasets, $\alpha = 0.05$.
-  Intervals are Clopper--Pearson $95\%$. All three intervals exclude the
-  nominal $5\%$ level; the OR row is additionally consistent with the OR of
-  the measured per-test rate, $1 - (1 - 0.090)^2 = 0.172$.}
+\caption{Measured rejection rates on 200 cluster-free datasets at
+  $\alpha = 0.05$, from \texttt{results/final/A\_fpr.json}. Intervals are
+  Clopper--Pearson $95\%$.}
 \label{tab:calibration}
 \begin{tabular}{lccc}
 \toprule
 Endpoint & Rejections & Rate & CP $95\%$ interval \\
 \midrule
-Variance alone            & 18/200 & 0.090 & $[0.054,\ 0.139]$ \\
-Skewness alone            & 18/200 & 0.090 & $[0.054,\ 0.139]$ \\
+Variance statistic alone  & 18/200 & 0.090 & $[0.054,\ 0.139]$ \\
+Skewness statistic alone  & 18/200 & 0.090 & $[0.054,\ 0.139]$ \\
 OR of the two (as used)   & 32/200 & 0.160 & $[0.112,\ 0.218]$ \\
-\v{S}id\'ak-corrected     & 17/200 & 0.085 & $[0.050,\ 0.133]$ \\
+\v{S}id\'ak-corrected     & 17/200 & 0.085 & $[0.0503,\ 0.133]$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two things follow, and they should not be run together. The per-test rate is
-anti-conservative: $[0.054, 0.139]$ excludes $0.05$, so this is not sampling
-noise at 200 datasets. The OR rate, by contrast, is explained by the per-test
-rate plus the structure of the rule---it is not additional evidence of
-miscalibration, and treating it as such was an error in earlier drafts. The
-\v{S}id\'ak-corrected rate shows that the correction does not recover nominal
-behaviour either, because the per-test rate it corrects is itself elevated.
+The per-test interval excludes $0.05$. That is evidence against nominal
+calibration at this replication; it is not proof, and the elevation could in
+principle still be a property of this null model and these 200 draws rather
+than of the method in general. The OR rate is consistent with the per-test
+rate combined through the rule and is not independent evidence of
+miscalibration---treating it as such was an error in earlier drafts. The
+\v{S}id\'ak row should be read with care: its lower bound is $0.0503$, so it
+excludes $0.05$ by $0.0003$, which is a knife-edge and should not be reported
+as a clear exclusion.
 
-We did not determine \emph{why} the per-test rate is $9.0\%$. Four mechanisms
-are available in the implementation and we can rank none of them from the
-existing data: the exchangeability failure described in
-Section~\ref{sec:method} (which biases conservative, so it cannot be the
-explanation on its own); truncation of a heavier-tailed reference by a
-two-moment $\chi^2$ fit; unpropagated sampling error in the fitted scale and
-degrees of freedom, estimated from $M$ values; and a $2S \times 2S$ covariance
-estimated from $M = 20$ mocks with a $\lambda = 0.1$ shrinkage and a silent
-floor of $1$ on the effective degrees of freedom. Attributing the $9.0\%$
-requires an experiment that was not run.
+We did not determine \emph{why} the per-test rate is $9.0\%$. Four candidate
+mechanisms exist in the implementation and the existing data ranks none of
+them: the exchangeability failure of Section~\ref{sec:method} (which biases
+conservative, so it cannot be the whole explanation); truncation of a
+heavier-tailed reference by a two-moment $\chi^2$ fit; unpropagated sampling
+error in the fitted scale and degrees of freedom, each estimated from $M$
+values; and an $S \times S$ covariance estimated from $M = 20$ mocks with
+$\lambda = 0.1$ shrinkage and a silent floor of $1$ on the effective degrees of
+freedom. Attributing the $9.0\%$ needs an experiment that was not run.
+
+\paragraph{The same 200 datasets, all three methods.}
+The baselines were run on the identical cluster-free datasets, and their
+rejection rates are the context any sensitivity comparison would need.
+
+\begin{table}[ht]
+\centering
+\caption{Rejection rates on the same 200 cluster-free datasets, all three
+  methods, from the \texttt{stat\_results} array of
+  \texttt{results/final/A\_fpr.json}.}
+\label{tab:nullrates}
+\begin{tabular}{lccc}
+\toprule
+Method & Rejections & Rate & CP $95\%$ interval \\
+\midrule
+Multiscale (OR rule) & 32/200 & 0.160 & $[0.112,\ 0.218]$ \\
+Ripley's $L$ (envelope) & 17/200 & 0.085 & $[0.050,\ 0.133]$ \\
+DBSCAN (count permutation) & 0/200 & 0.000 & $[0.000,\ 0.018]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A method that rejects on $16\%$ of cluster-free data will also reject more
+often when structure is present, and the three methods here differ by a factor
+of roughly two, and by an unbounded factor against DBSCAN's zero. No
+sensitivity comparison in this report is at matched false positive rates, and
+we therefore make none.
 
 \paragraph{A resolution limit worth recording.} With $M$ mocks, a rank-based
 Monte Carlo $p$-value cannot fall below $1/(M+1)$. At $M = 20$ that floor is
 $0.0476$, so a rank-based test at $\alpha = 0.05$ would require the real
-statistic to exceed all 20 mocks, and a \v{S}id\'ak per-test threshold of
-$0.0253$ could never be met at all. Any repair of the calibration therefore
-interacts with the multiple-testing correction and with $M$ simultaneously;
-it is not a local change.
+statistic to exceed all 20 mocks, and the \v{S}id\'ak per-test threshold of
+$0.0253$ could never be met at all. Any repair of the calibration interacts
+with the multiple-testing correction and with $M$ simultaneously.
 
-\section{Power, at the replicate counts that were run}
+\section{Detection at varying cluster fraction, at the replication actually run}
 \label{sec:power}
 
-\textbf{The replicate counts in this section are 3, and earlier drafts of this
-work reported 10 and 20.} The committed sensitivity results record
-\texttt{n\_replicates: 3} at every cluster fraction, and the only committed
-power data differ numerically from the table that appeared in those drafts. We
-have not been able to locate a run at higher replication; the repository
-contains none, and the directories labelled \texttt{quick} and \texttt{final}
-are byte-identical for this experiment. The earlier table is therefore
-withdrawn, and what follows is the committed data.
+\textbf{The replicate count in this section is 3.} Earlier drafts of this work
+stated 20 and 10. The source does contain those numbers---experiment B calls
+\texttt{\_n\_reps(20)}---but \texttt{\_n\_reps} returns
+\texttt{max(3, full // 10)} in quick mode, which is the mode that produced
+every committed result here, so 20 and 10 both became 3. The counts in those
+drafts were read off the source rather than the output.
+
+The numeric values in the earlier table are a separate matter and remain
+unexplained: they are multiples of $1/20$ and differ from the committed data,
+and no artifact of a 20-replicate run exists. We searched the repository, its
+full git history including deletions, the rest of the filesystem for
+sensitivity-shaped result files and archives from the relevant period, and the
+session logs. Nothing was found. That table is withdrawn. Its values should not
+be cited from any earlier version of this work.
 
 \begin{table}[ht]
 \centering
-\caption{Detection at each cluster fraction $f$, 3 replicates per condition,
-  from \texttt{results/final/B\_sensitivity.json}. A rate of $1.00$ from 3
-  replicates has a Clopper--Pearson $95\%$ lower bound of $0.292$; these
-  numbers order the methods but do not establish power.}
+\caption{Detections at each cluster fraction $f$, 3 replicates per condition,
+  from \texttt{results/final/B\_sensitivity.json}. Raw counts only: $3/3$ has
+  a Clopper--Pearson $95\%$ lower bound of $0.292$, and these methods operate
+  at different false positive rates (Table~\ref{tab:nullrates}), so the rows
+  record what happened in these runs and support no ordering of methods.}
 \label{tab:power}
 \begin{tabular}{lccc}
 \toprule
@@ -247,297 +293,334 @@ $f$ & Multiscale & DBSCAN & Ripley's $L$ \\
 \end{tabular}
 \end{table}
 
-The ordering that survives is that the multiscale test reaches 3/3 at a lower
-cluster fraction than either baseline ($f = 0.03$ against $f = 0.05$ for
-Ripley and $f = 0.10$ for DBSCAN, the latter supplied with a ground-truth
-$\varepsilon$). The quantitative claims that did not survive are every
-specific power value: at $f = 0.03$, for instance, an earlier draft reported
-DBSCAN at $0.10$ and Ripley at $0.80$, where the committed data give $0/3$ and
-$2/3$. The parameter, geometry and imaging-condition sweeps (experiments
-C--E) are at the same replication and are reported in the appendix as
-``detected in $k$ of 3'' throughout, with no derived rate.
+Read honestly, Table~\ref{tab:power} says that at these three replicates the
+multiscale test first reached $3/3$ at $f = 0.03$ while Ripley reached it at
+$f = 0.05$ and DBSCAN at $f = 0.10$; that Ripley detected at $f = 0.01$ where
+the multiscale test did not; and that the difference at $f = 0.03$ is one run.
+Set beside Table~\ref{tab:nullrates}, none of that is a sensitivity
+comparison. The parameter, geometry and imaging-condition sweeps (experiments
+C--E) are at the same replication and are not tabulated here; the raw files are
+\texttt{results/final/C\_parameter\_sensitivity.json},
+\texttt{D\_geometry.json} and \texttt{E\_realistic\_conditions.json}.
 
-\section{Semi-synthetic composites and the method comparison}
+\section{Five constructed semi-synthetic conditions}
 \label{sec:semisynthetic}
 
-\paragraph{What the inputs are.} Particle geometries were taken from the
-public reconstruction set of \citet{heydarian2021} (NUP107 nuclear pore
-complexes imaged by STORM and by DNA-PAINT; DNA-origami tetrahedra). Each
-particle was recentred, placed at a coordinate drawn uniformly at random
-within a $5 \times 5 \times 0.5\ \mu$m region of interest, and combined with
-a uniform background of generated points. These are \textbf{semi-synthetic}
-composites: the within-particle geometry is experimental, the field-level
-arrangement is ours. Both negative controls are also generated---one uniform,
-one a coordinate permutation---so the comparison is between a composite we
-built and a null we built. Nothing here is an unmodified experimental field of
-view, and no claim about biological generalization follows from it.
+\paragraph{What the inputs are.} Particle geometries were taken from the public
+reconstruction set of \citet{heydarian2021} (NUP107 nuclear pore complexes
+imaged by STORM and by DNA-PAINT; DNA-origami tetrahedra). Each particle was
+recentred---which discards its position in the original field---and placed at
+a coordinate drawn uniformly at random within a $5 \times 5 \times 0.5\ \mu$m
+region of interest, then combined with a uniform generated background. These
+are \textbf{semi-synthetic} composites: within-particle geometry is
+experimental, field-level arrangement is ours.
+
+\textbf{Both negative controls are fresh uniform draws.} One is labelled
+``CSR control'' and one ``Permutation control'' in the code and in earlier
+drafts, but \texttt{scripts/run\_experiments.py} lines 179--185 generates both
+by \texttt{rng.uniform}, differing only in seed (42 and 123); no coordinate
+permutation is performed. The label is wrong and is corrected here. The
+consequence is that the two controls test the same thing twice, and this
+report has one uniform control, not two different kinds.
 
 \begin{table}[ht]
 \centering
-\caption{Detection on the five semi-synthetic conditions. Multiscale
-  $p$-values are from the parametric fit of Section~\ref{sec:method} and carry
-  the measured error rate of Table~\ref{tab:calibration}. HDBSCAN is
-  calibrated by permuting to a null distribution of cluster counts; its
-  decision is cluster count against the mock $95$th percentile.}
+\caption{Decisions on the five constructed conditions. Multiscale decisions
+  are from \texttt{results/experiments\_results.json}; HDBSCAN cluster counts
+  and mock thresholds are from
+  \texttt{results/hdbscan\_and\_multiscale.json}. \textbf{Each row is a single
+  run.} The two files record different point counts for the same condition
+  ($N = 5526$ here against $N = 5321$ in
+  \texttt{results/final/I\_experimental.json}), and the HDBSCAN file records no
+  point count at all, so we cannot confirm the two columns were computed on the
+  same points.}
 \label{tab:semisynthetic}
 \begin{tabular}{lcccc}
 \toprule
-Condition & $N$ & Multiscale & HDBSCAN (count vs.\ mock $95$) & HDBSCAN \\
+Condition & $N$ & Multiscale & HDBSCAN count vs.\ mock $95$ & HDBSCAN \\
 \midrule
 NPC STORM           & 5526  & detected      & 29 vs.\ 28.6 & detected \\
-NPC DNA-PAINT       & 4356  & detected      & 24 vs.\ 25.0 & missed \\
-DNA-origami tetra   & 13268 & detected      & 60 vs.\ 61.2 & missed \\
-Uniform control     & 5526  & not detected  & 31 vs.\ 28.8 & \textbf{false positive} \\
-Permutation control & 5526  & not detected  & \ \ 2 vs.\ 30.6 & not detected \\
+NPC DNA-PAINT       & 4356  & detected      & 24 vs.\ 25.0 & not detected \\
+DNA-origami tetra   & 13268 & detected      & 60 vs.\ 61.2 & not detected \\
+Uniform control (seed 42)  & 5526  & not detected  & 31 vs.\ 28.8 & detected \\
+Uniform control (seed 123) & 5526  & not detected  & \ \ 2 vs.\ 30.6 & not detected \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The comparison in Table~\ref{tab:semisynthetic} is the one result here that is
-unaffected by our calibration problem, because it is a comparison of decisions
-and not of $p$-values. HDBSCAN is a capable clustering algorithm; repurposed
-for detection by thresholding its cluster count against a permutation null, it
-misses two of three structured composites and fires on a uniform field. Its
-margins are the reason: $29$ against $28.6$, $24$ against $25.0$, $60$ against
-$61.2$. A detection decision resting on differences of that size is not robust,
-and the lesson is about using a segmentation method as a detector, not about
-HDBSCAN.
+What Table~\ref{tab:semisynthetic} supports is that the two pipelines reached
+different decisions on five constructed examples. It does not support
+comparative superiority, for three reasons. Each cell is one run. Our
+decisions are thresholded $p$-values from a rule measured to reject on $16\%$
+of cluster-free data, so two clean controls is roughly a $70\%$ outcome by
+chance alone at that rate. And HDBSCAN's margins are $29$ against $28.6$, $24$
+against $25.0$, $60$ against $61.2$ and $31$ against $28.8$---differences of
+one to two clusters, on single runs.
 
-One caveat a reader should carry: two committed files disagree about Ripley's
-$L$ on these conditions. \texttt{ripley\_experimental.json} records detection
-of all three structured composites, while the Ripley entries in
-\texttt{experiments\_results.json} are \texttt{NaN}. We report neither as a
-Ripley result here.
+The one narrow observation that does not depend on our calibration: HDBSCAN's
+rejection on a uniform field is a property of HDBSCAN's own cluster-count
+permutation calibration, and says something about repurposing a segmentation
+method as a detector by thresholding its cluster count. On one run.
 
 \section{Multiscale curves as descriptive fingerprints}
 \label{sec:fingerprints}
 
-Different structure types produce visibly different variance and skewness
-curves as a function of scale: the scale at which the variance-to-mean ratio
-peaks tracks the dominant structural scale, and the skewness curve
-distinguishes compact from extended organization at matched variance. This is
-a descriptive property of the statistic and is reported as such. We attach no
-$p$-value to a fingerprint comparison, and we have not tested whether two
-structure types can be distinguished at a controlled error rate---that would
+Different structure types produce different variance and skewness curves
+against scale: the scale at which the variance-to-mean ratio peaks tracks the
+dominant structural scale, and the skewness curve separates compact from
+extended organization at matched variance. This is descriptive. No $p$-value is
+attached to a fingerprint comparison, and we have not tested whether two
+structure types can be distinguished at a controlled error rate---which would
 require the calibration question of Section~\ref{sec:calibration} to be
 settled first.
 
 \section{The pre-registered sweep, and why it failed}
 \label{sec:sweep}
 
-Applying the test to raw localizations requires blinking correction: multiple
-localizations of the same fluorophore must be merged, or the repeat
-localizations themselves create apparent clustering at the localization
-precision. Our merging step groups localizations that are within a lateral
-radius $r$ \emph{and} within a temporal window $w$ frames of one another.
-Earlier investigation established that the pipeline's false positive rate on
-cluster-free data was $1.00$, and that each of several previous explanations
-had relaxed only one of those two constraints.
+Applying the test to raw localizations requires blinking correction: repeat
+localizations of one fluorophore must be merged or they create apparent
+clustering at the localization precision. Our merging step groups
+localizations within a lateral radius $r$ \emph{and} within a temporal window
+$w$ frames. Earlier work established that the pipeline's false positive rate
+on cluster-free data was $1.00$, and that each previous explanation had relaxed
+only one of those two constraints.
 
-\paragraph{Pre-registration.} Because the obvious next step---sweeping $w$
-until the false positive rate looks acceptable---is indistinguishable in its
-output from tuning, the question, the endpoint, the grid, the selection
-procedure, every threshold, the held-out conditions and the stopping rule were
-written down and committed before any cell was run
+\paragraph{This is not specific to our test.} In the pipeline arm of the same
+200-dataset experiment, the multiscale test, DBSCAN and Ripley's $L$ each
+reject on $200/200$ cluster-free datasets
+(\texttt{pipeline\_results} in \texttt{results/final/A\_fpr.json}). Whatever
+the merging step does to these data defeats three different detectors.
+
+\paragraph{Pre-registration.} Because sweeping $w$ until the false positive
+rate looks acceptable is indistinguishable in its output from tuning, the
+question, endpoint, grid, selection procedure, every threshold, the held-out
+conditions and the stopping rule were committed before any cell was run
 (\texttt{results/PREREGISTRATION\_final\_sweep.md}, commit
-\texttt{a015427}). The rule's functional form was fixed in advance to
-$w = k \cdot \overline{t_{\mathrm{dark}}}$ with $k$ its single free parameter.
-Tuning used mean dark times $\{1, 5\}$ frames with seeds $1000$--$1049$;
-evaluation used $\{3, 10\}$ frames with the disjoint seeds $5000$--$5049$. The
-grid was 26 cells at 50 replicates each and took 2601 minutes.
+\texttt{a015427}). The rule's form was fixed in advance as
+$w = k \cdot \overline{t_{\mathrm{dark}}}$ with $k$ its one free parameter.
+Tuning used mean dark times $\{1, 5\}$ frames, seeds $1000$--$1049$;
+evaluation used $\{3, 10\}$ frames, disjoint seeds $5000$--$5049$. The grid was
+26 cells at 50 replicates and ran for 2601 minutes
+(\texttt{results/final\_sweep\_run.log}).
 
-\paragraph{Outcome: failure at the registered selection step.} Step~1 of the
-registered procedure discards cells whose merge ratio falls outside
-$[0.95, 1.10]$; step~2 discards cells whose false positive rate exceeds the
-molecule-position reference arm's rate by more than $0.10$; step~3 requires a
-single $k$ to survive at \emph{both} tuning dark times. Only two cells
+\paragraph{Outcome: failure at the registered selection step.} Step~1 discards
+cells whose merge ratio is outside $[0.95, 1.10]$; step~2 discards cells whose
+false positive rate exceeds the reference arm's by more than $0.10$; step~3
+requires one $k$ to survive at \emph{both} tuning dark times. Two cells
 survived steps 1--2, both at mean dark time 1 frame. No $k$ survives at both.
-Selection failed, and under the registered stopping rule no held-out
-evaluation was run, because there was no selected $k$ to evaluate.
+Selection failed and, under the registered stopping rule, no held-out
+evaluation was run, there being no $k$ to evaluate.
 
 \begin{table}[ht]
 \centering
 \caption{Measured false positive rate on cluster-free data, 50 replicates per
   cell, from \texttt{results/final\_sweep\_grid.json}. The reference arm
   (molecule positions, no blinking) reads $0.12$ on the tuning seeds and
-  $0.10$ on the held-out seeds, consistent with the OR rule's null level of
-  $0.0975$. Rows are mean dark time; columns are merge window in frames.}
+  $0.10$ on the held-out seeds. Rows are mean dark time, columns merge window
+  in frames.}
 \label{tab:sweep}
 \begin{tabular}{lcccccc}
 \toprule
  & $w{=}10$ & $w{=}15$ & $w{=}20$ & $w{=}25$ & $w{=}30$ & $w{=}40$ \\
 \midrule
-Tune, dark 1f     & 0.14 & 0.04 & 0.28 & 0.28 & 0.36 & 0.54 \\
-Tune, dark 5f     & 1.00 & 1.00 & 1.00 & 0.36 & 0.26 & 0.66 \\
+Tune, dark 1f      & 0.14 & 0.04 & 0.28 & 0.28 & 0.36 & 0.54 \\
+Tune, dark 5f      & 1.00 & 1.00 & 1.00 & 0.36 & 0.26 & 0.66 \\
 Held-out, dark 3f  & 1.00 & 0.40 & 0.14 & 0.28 & 0.40 & 0.54 \\
 Held-out, dark 10f & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:sweep} shows why no rule of this form could have passed, and
-the shape of the surface is itself the finding. The dependence on $w$ is
-\textbf{two-sided and non-monotone}: at dark 5f the rate falls from $1.00$ at
-$w = 20$ to $0.26$ at $w = 30$ and rises again to $0.66$ at $w = 40$.
-Under-merging leaves repeat localizations as mini-clusters at the localization
-precision; over-merging fuses distinct molecules into composite points. Both
-read as clustering. The window minimizing the rate does not scale linearly
-with dark time---$15$ at dark 1f, $30$ at dark 5f, $20$ at dark 3f---which is
-precisely the assumption the registered rule's functional form encoded, and it
-is wrong.
+Two features of Table~\ref{tab:sweep} are established and one is not. The
+dependence on $w$ is \textbf{not monotone}: at dark 5f the rate falls from
+$1.00$ at $w = 20$ to $0.26$ at $w = 30$ and rises again to $0.66$ at
+$w = 40$. Under-merging leaves repeat localizations as mini-clusters at the
+localization precision; over-merging fuses distinct molecules into composite
+points; both read as clustering. And \textbf{the registered functional form
+does not fit}: no single $k$ satisfies the registered filters at both tuning
+dark times, which is the selection failure itself.
 
-\paragraph{Two further properties of this failure.} First, the registered rule
-keyed on the mean dark time and filtered on the merge ratio against the
-\emph{true} molecule count. Neither is available in a real experiment;
-recovering the molecule count is the purpose of the analysis. The procedure
-therefore had access to more than a practitioner does, and still failed. This
-bounds that procedure and not others. Second, at the longest held-out dark
-time, every window in the swept range gives $1.00$ (50/50, Clopper--Pearson
-$[0.929, 1.000]$). There is no operating point in the swept range at that
+What is \emph{not} established is where the minimum lies at any dark time. At
+50 replicates, $0.26$ and $0.36$ are 13 runs against 18 and are not separable;
+a previous version of this work inferred from the apparent minima that the best
+window does not scale linearly with dark time, and that inference requires
+locating minima the data does not locate. It is withdrawn.
+
+\paragraph{Two further properties of the failure.} The registered rule keyed on
+the mean dark time and filtered on the merge ratio against the \emph{true}
+molecule count. Neither is available in a real experiment; recovering the
+molecule count is the purpose of the analysis. The procedure therefore had
+access to more than a practitioner does and still failed---which bounds that
+procedure, not others. Separately, at the longest held-out dark time every
+window in the swept range gives $1.00$ (50/50, Clopper--Pearson
+$[0.929, 1.000]$): there is no operating point in the swept range at that
 condition, with or without a rule.
 
-\section{Aggregate count recovery does not track downstream validity}
+\section{Recovered molecule count does not indicate downstream validity}
 \label{sec:count}
 
-The standard practical check on blinking correction is whether the number of
-molecules it recovers matches the number believed to be present. The held-out
-dark 10f row shows that this check does not certify the inference performed
-afterwards. Across the six windows the mean recovered count ranges from
-$2.264$ times truth down to $1.007$ times truth---a factor of $2.2$ in the
-quantity being used as the validation criterion---while the false positive
-rate stays pinned at $1.00$ at every one of them, on data containing no
-clusters at all.
+The practical check available on blinking correction is whether the number of
+molecules recovered matches the number present---step~1 of our own
+pre-registration used exactly that check. The sweep shows it does not indicate
+whether the test performed afterwards is usable.
 
 \begin{table}[ht]
 \centering
-\caption{Held-out mean dark time 10 frames: recovered count versus measured
-  false positive rate, 50 replicates per cell. The merge ratio is the mean
-  recovered count over the 50 replicates divided by the true count of 5000.}
+\caption{Tuning arm, mean dark time 5 frames: recovered count against measured
+  false positive rate on cluster-free data, 50 replicates per cell, from
+  \texttt{results/final\_sweep\_grid.json}. The merge ratio is the mean
+  recovered count over the 50 replicates divided by the true count of 5000.
+  The three boxed rows all fall inside the pre-registered acceptance band
+  $[0.95, 1.10]$.}
 \label{tab:count}
 \begin{tabular}{lcc}
 \toprule
 Window & Merge ratio & False positive rate \\
 \midrule
-10f & 2.264 & 1.00 (50/50) \\
-15f & 1.725 & 1.00 (50/50) \\
-20f & 1.409 & 1.00 (50/50) \\
-25f & 1.223 & 1.00 (50/50) \\
-30f & 1.114 & 1.00 (50/50) \\
-40f & \textbf{1.007} & \textbf{1.00 (50/50)} \\
+10f & 1.401 & 1.00 (50/50) \\
+15f & 1.117 & 1.00 (50/50) \\
+\midrule
+20f & \textbf{1.021} & \textbf{1.00 (50/50)} \\
+25f & \textbf{0.988} & \textbf{0.36 (18/50)} \\
+30f & \textbf{0.975} & \textbf{0.26 (13/50)} \\
+\midrule
+40f & 0.964 & 0.66 (33/50) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The window that recovers the mean molecule count to within $0.7\%$ produces a
-false positive on every one of 50 realizations. A validation criterion that
-varies by a factor of $2.2$ while the error rate it is meant to certify does
-not move is not measuring what it is used to measure. We state this as the
-report's most transferable claim, and we note what it does \emph{not} require:
-no measurement of which molecule each localization was assigned to is needed
-to establish it, because the demonstration is the absence of covariation
-between the two columns of Table~\ref{tab:count}.
+The three middle rows are the result. Across them the recovered count changes
+by $4.6\%$---all three would pass any reasonable count-recovery check, and all
+three pass the pre-registered band---while the false positive rate on data
+containing no clusters moves from $1.00$ to $0.26$. A criterion that is
+satisfied equally by a configuration giving $50/50$ false positives and one
+giving $13/50$ is not informative about the error rate it is being used to
+certify.
 
-A natural explanation is that the merge ratio is an aggregate and conceals
-compensating errors---splitting one molecule in two and fusing two others
-leaves the total unchanged. The simulation's geometry makes that mechanism
-available: 5000 molecules in the region of interest give a mean
-nearest-neighbour separation of about $162$~nm against a merge radius of
-$75$~nm, which is $5\sigma$ of the lateral localization precision. That is
-arithmetic on the declared parameters, not a measurement, and we do not
-present it as the explanation. Distinguishing count accuracy from assignment
-accuracy and from geometric accuracy requires measuring the assignment, which
-we did not do (Section~\ref{sec:unmeasured}).
+The held-out dark 10f row makes the same point more weakly and should not be
+leaned on: there the merge ratio ranges from $2.264$ to $1.007$ while the rate
+stays at $1.00$, but the rate is at its ceiling throughout, so it could not
+have moved regardless. An earlier version of this report led with that row.
+The dark 5f rows are the stronger evidence because there the rate does move,
+by a factor of nearly four, while the count criterion does not.
+
+A natural explanation is that the merge ratio is an aggregate concealing
+compensating errors---splitting one molecule while fusing two others leaves
+the total unchanged. The simulation's geometry makes that mechanism available:
+5000 molecules in the region of interest give a mean nearest-neighbour
+separation of about $162$~nm against a merge radius of $75$~nm, itself
+$5\sigma$ of the lateral localization precision. That is arithmetic on the
+declared parameters, not a measurement, and we do not present it as the
+explanation. Separating count accuracy from assignment accuracy and from
+geometric accuracy requires measuring the assignment, which we did not do
+(Section~\ref{sec:unmeasured}).
 
 \section{Runtime}
 \label{sec:runtime}
 
-Wall-clock time for a complete test, including mock generation, on one core:
-$10.1$~s at 2514 localizations, $10.7$~s at 5013, $12.5$~s at 10047, and
-$20.9$~s at 25122. Scaling in this range is close to linear in the
-localization count. The implementation accepts an \texttt{n\_workers}
-parameter which is stored and never used; no parallel path exists.
+From \texttt{results/final/H\_runtime.json}, wall-clock seconds for a complete
+test including mock generation, one core: $10.1$ at 2514 localizations, $10.7$
+at 5013, $12.5$ at 10047, $20.9$ at 25122. Scaling in this range is close to
+linear in localization count. The implementation accepts an
+\texttt{n\_workers} parameter which is stored and never used; no parallel path
+exists.
 
 \section{What is unmeasured}
 \label{sec:unmeasured}
 
 \begin{itemize}
-\item \textbf{Assignment accuracy.} Whether the merging step groups each
-  localization with its true siblings. The ground truth exists in the
-  generator---localization $j$'s true molecule follows from the construction
-  \texttt{repeat(mol, n\_blinks)}---and the seeds are recorded per cell, so
-  this is reconstructible without re-simulating the stochastic process. It was
-  never recorded: the per-cell output stores only aggregate counts, rates and
-  mean $p$-values, and the identity field in the dataset object is filled with
-  zeros.
+\item \textbf{Assignment accuracy.} Whether merging groups each localization
+  with its true siblings. The ground truth exists in the generator---the
+  construction is \texttt{repeat(mol, n\_blinks)}---and seeds are recorded per
+  cell, so it is reconstructible without re-simulating the stochastic process.
+  It was never recorded: per-cell output stores only aggregate counts, rates
+  and mean $p$-values, and the identity field in the dataset object is filled
+  with zeros.
 \item \textbf{Geometric accuracy of merged positions.} Correct assignment
-  places the merged point at the mean of $k$ noisy localizations, with error
-  $\sigma / \sqrt{k} \approx 6.7$~nm here. A fusion of two molecules places it
-  between them, at a displacement of order their separation---tens of
+  places the merged point at the mean of $k$ noisy localizations, error
+  $\sigma/\sqrt{k} \approx 6.7$~nm here; a fusion places it between two
+  molecules, at a displacement of order their separation---tens of
   nanometres, in the band this statistic is most sensitive to. Unmeasured.
-\item \textbf{Whether the leave-one-out correction helps.} No run compares it
-  to the plain $\chi^2$ reference.
-\item \textbf{Behaviour on unmodified biological fields of view.} Not
-  attempted.
-\item \textbf{What blinking contamination does to the fingerprints} (as
-  opposed to the detection decision) at $15$--$20$~nm. Not attempted.
+\item \textbf{Why the per-test rate is $9.0\%$.} Four candidates, none ranked.
+\item \textbf{Whether the leave-one-out correction helps.} No comparison to
+  the plain $\chi^2$ reference was run.
+\item \textbf{Unmodified biological fields of view.} Not attempted.
+\item \textbf{What blinking contamination does to the fingerprints}, as
+  opposed to the detection decision, at $15$--$20$~nm. Not attempted.
 \end{itemize}
 
-\section{Reproducibility}
+\section{Reproducibility, provenance, and tooling}
 \label{sec:repro}
 
-The published numbers are not bit-reproducible. The pipeline helper
-instantiates its null model with \texttt{seed=None}, so mock realizations
-differ between runs; the reported rates are stable to sampling at their stated
-replication, but an exact rerun will not reproduce them digit for digit. The
-pre-registered grid is an exception in one respect: data generation is seeded
-and deterministic, so the input localization sets are reproducible even though
-the mock-based $p$-values are not.
+These numbers are not bit-reproducible. The pipeline helper instantiates its
+null model with \texttt{seed=None}, so mock realizations differ between runs
+and an exact rerun will not reproduce the rates digit for digit. We have not
+established how much they would move; at 3 replicates
+(Section~\ref{sec:power}) that uncertainty is large and unquantified. The
+pre-registered grid is an exception in one respect only: data generation is
+seeded and deterministic, so input localization sets are reproducible even
+though the mock-based $p$-values are not.
 
-Every number in this report is traceable to a committed file, named at the
-point of use. The pre-registration is \texttt{a015427}; the complete grid,
-including every cell regardless of outcome as the pre-registration required,
-is \texttt{results/final\_sweep\_grid.json}; the selection outcome is
-\texttt{results/final\_sweep\_selection.json}; the calibration audit is
+Every number in this report names the committed file it came from, at the point
+of use. Where two committed files disagree, the report says so rather than
+choosing (Section~\ref{sec:semisynthetic}). Pre-registration:
+\texttt{a015427}. Complete grid, every cell regardless of outcome as the
+pre-registration required: \texttt{results/final\_sweep\_grid.json}. Selection
+outcome: \texttt{results/final\_sweep\_selection.json}. Calibration audit:
 \texttt{results/CALIBRATION\_AUDIT.md}.
 
-\section{Discussion}
+\paragraph{Use of AI tools.} This report, the analysis code, and the
+pre-registration were written with substantial assistance from AI coding
+assistants, under the author's direction. Several of the corrections recorded
+in this report---the withdrawn power table, the mislabelled control, the
+misdescribed $p$-value function---were identified by AI review of the
+repository's own files, and others were errors introduced by that same
+assistance. The author is responsible for the content.
 
-The honest summary of this work is that a detection statistic was built, its
-calibration turned out to be approximate rather than nominal, and the attempt
-to operate it on realistic data failed in a way that a pre-registered protocol
-caught instead of concealing.
+\section{Discussion}
+\label{sec:discussion}
+
+A detection statistic was built; its calibration turned out to be approximate
+rather than nominal; and the attempt to operate it on realistic data failed in
+a way a pre-registered protocol caught instead of concealing.
 
 Two things seem worth carrying forward. The first is methodological. The
-failure mode throughout was the same: a reported number was a property of the
-analysis pipeline rather than of the thing being measured. The $9.0\%$ was a
-property of a parametric fit, not of the test's logic; the $1.00$ pipeline rate
-was a property of a merge configuration, not of the data; and the merge ratio
-of $1.007$ is a property of an aggregate, not of the assignment. Each was
-found by re-reading the primary artifact---the code, the committed JSON---
-rather than the summary of it.
+failure mode recurred: a reported number was a property of the analysis
+pipeline, or of the write-up, rather than of the thing being measured. The
+$9.0\%$ was a property of a parametric fit, not of the test's logic. The
+pipeline's $1.00$ was a property of a merge configuration, and defeats three
+detectors rather than one. The merge ratio of $1.021$ is a property of an
+aggregate. And the withdrawn power table was a property of a source file's
+default argument rather than of any run. Each was found by opening the
+primary artifact---the code, the committed JSON---rather than a summary of it.
 
-The second is the specific negative result of Section~\ref{sec:count}. If
-checking recovered molecule counts does not validate the inference that
-follows blinking correction, then any SMLM analysis that validates its
-correction step that way, and then performs a statistical test, has an
-unquantified error rate. We have shown this for one test on one simulation,
-which is a narrow demonstration of a question we think is general. Whether the
-blinking-correction literature has already addressed it in the form of a
-downstream test's error rate---as opposed to the accuracy of the correction
-itself---we have not established, and that is the first thing we would read
-before pursuing it.
+The second is the specific result of Section~\ref{sec:count}: within this
+simulation, the count-recovery criterion is satisfied equally by merge
+configurations whose downstream false positive rates differ by a factor of
+four. We think the underlying question is general---if a correction step is
+validated by count recovery and a statistical test is then run, that test's
+error rate is unquantified---but we have \emph{not} established that, and we
+have not read the blinking-correction literature for whether it is already
+addressed. Two papers on blinking and cluster detection were identified as
+relevant and have not been read. Reading them is the first thing that should
+happen before this point is asserted more broadly than the one simulation
+above supports.
 
-We do not claim this work is ready for a venue, and we are not asserting it
-should be published in this form. It is recorded here so that the negative
-result and the pre-registration are available, and so that the claims this
-project made earlier and cannot support are explicitly withdrawn.
+We do not claim this work is ready for a venue and we are not asserting it
+should be published in this form. It is recorded so that the negative result
+and the pre-registration are available, and so that the claims this project
+made earlier and cannot support are explicitly withdrawn.
 
 \section*{Data and code availability}
 
-Particle geometries are from the public reconstruction set of
-\citet{heydarian2021}. All analysis code, the pre-registration, and every
-result file cited here are in the project repository. No result in this report
-depends on data that is not public.
+Particle geometries are from the public reconstruction set accompanying
+\citet{heydarian2021}. \textbf{That dataset is distributed under
+CC BY-NC} (Attribution--NonCommercial; see the distributor's
+\texttt{README.txt}, reproduced in \texttt{data/experimental/}), which permits
+the non-commercial use made here and restricts commercial reuse; the article
+itself is CC BY 4.0. All analysis code, the pre-registration, and every result
+file cited here are in the project repository. No result depends on
+non-public data.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
